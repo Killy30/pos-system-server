@@ -9,9 +9,7 @@ const cashierSchema = new Schema({
     phoneNumber: {type: Number},
     email: {type: String},
     connected: {type: Boolean, default: false},
-    // connection: {type: Boolean, default: false},
-    // online: {type: Boolean, default: false},
-    // idConnection: {type: String},
+    checkoutRegister: {type: String},
     checkout: {
         checkout: {type: Number},
         id: {type: String}

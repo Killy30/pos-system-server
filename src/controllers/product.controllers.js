@@ -6,23 +6,23 @@ import yesId from "yes-id";
 
 export const createProduct = async (req, res) => {
     const user = req.user;
-
+    const data = req.body;
     try {
         const store = await Store.findOne({ user: user._id })
 
         if (!store) return res.status(401).json({ message: 'Debes registrarte' })
+
         const products = await Product.find({ store: store._id })
 
-        let data = req.body;
-        let _itbis_ = data.itbis || 0.00;
+        const isProduct = products.find(product => product.code == data.code)
 
-        products.forEach(product => {
-            if (product.code == data.code) {
-                return res.status(401).json({ 
-                    message: `Ya existe este codigo '${data.code}' en su lista de productos` 
-                })
-            }
-        });
+        if (isProduct) {
+            return res.status(401).json({ 
+                message: `Ya existe este codigo '${data.code}' en su lista de productos` 
+            })
+        }
+
+        let _itbis_ = data.itbis || 0.00;
 
         const newProduct = new Product()
         newProduct.code = data.code;
@@ -39,7 +39,6 @@ export const createProduct = async (req, res) => {
         await store.save()
 
         res.json({
-            product: newProduct,
             message: 'El producto fue creado exitosamente'
         })
     } catch (error) {
@@ -52,13 +51,22 @@ export const createProduct = async (req, res) => {
 
 export const updateProduct = async (req, res) => {
     try {
-        const user = req.user
-        let data = req.body
-        let _itbis_ = data.itbis || 0.00
+        const user = req.user;
+        let data = req.body;
+        let _itbis_ = data.itbis || 0.00;
 
         const store = await Store.findOne({ user: user._id })
 
         if (!store) return res.status(401).json({ message: 'Debes registrarte' })
+
+        const products = await Product.find({ store: store._id })
+        products.forEach(product => {
+            if (product.code == data.code) {
+                return res.status(401).json({ 
+                    message: `Ya existe este codigo '${data.code}' en su lista de productos` 
+                })
+            }
+        });
 
         if (data.name.trim() == '' || data.code == '' || data.price == '') {
             return res.status(401).json({ message: 'Debes llenar todos los campos requeridos' })
@@ -121,7 +129,6 @@ export const getProduct = async (req, res) => {
 
         const store = await Store.findOne({ user: user._id })
         const products = await Product.find({ store: store._id})
-
         const product = products.find(product => product.code == code)
         
         return res.json({ 
@@ -186,6 +193,15 @@ export const createCategory = async (req, res) => {
 
         const data = req.body;
 
+        const categorys = await Category.find({ store: store._id })
+        categorys.forEach(category => {
+            if (category.name == data.category) {
+                return res.status(401).json({ 
+                    message: `Ya existe esta categoria en su lista de categorias` 
+                })
+            }
+        });
+
         const newCategory = new Category();
         newCategory.name = data.category;
         newCategory.store = store;
@@ -196,7 +212,6 @@ export const createCategory = async (req, res) => {
         await store.save()
 
         res.json({ 
-            category: newCategory, 
             message: 'Nueva categoria ha sido agregada exitosamente' 
         })
     } catch (error) {
@@ -228,13 +243,16 @@ export const getCategorys = async (req, res) => {
 export const searchProduct = async (req, res) => {
     const user = req.user;
     const item = req.params.item.toLowerCase();
-
+    
     try {
-        const store = await Store.findOne({ user: user._id })
-        if (!item) return res.status(401).json({ message: 'Debes registrarte' })
-        
-        const products = await Product.find({ store: store._id })
+        if (!item) return res.status(401).json({ 
+            message: 'Para realizar la busqueda correctament debes enviar datos validos' 
+        })
 
+        const store = await Store.findOne({ user: user._id })
+        const products = await Product.find({ store: store._id })
+        
+        // console.log(products);
         const productSearched = products.filter(product => {
             let name = product.name.toLowerCase()
             let code = product.code.toString()
@@ -242,7 +260,7 @@ export const searchProduct = async (req, res) => {
 
             return name.indexOf(item) != -1 
             || code.indexOf(item) != -1 
-            || category.indexOf(item) != -1
+            || category?.indexOf(item) != -1
         })
 
         res.json({ productSearched })

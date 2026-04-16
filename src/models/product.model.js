@@ -3,7 +3,7 @@ import { Schema, model } from "mongoose";
 const productsSchema = new Schema({
     name: {type: String},
     price: {type: Number},
-    code: {type: Number},
+    code: {type: Number, unique: true, required: true},
     itbis: {type: Number},
     description: {type: String},
     category: {type: String},

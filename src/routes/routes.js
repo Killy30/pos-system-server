@@ -2,17 +2,14 @@ import { Router } from "express";
 
 import { authRequired } from "../config/validateToken.js";
 import { 
-    getHome,
-    createBusiness,
-    getBusinessInfo,
-  
+    createBusiness, getBusinessInfo
 } from "../controllers/routes.controllers.js";
-
 import { 
-    connections, disconnections, getConnections, getClocks, disconnectionsByAdmin
+    connections, disconnections, getConnections, getClocks, disconnectionsByAdmin, getCheckoutRegisterInfo,
+    getCheckoutsRegister, getCheckoutRegister, getCashWithdrawals, withdrawalCashFromCheckout, getCashWithdrawal
 } from "../controllers/connections.controllers.js";
 import { 
-    createStore, getStore 
+    createStore, getStore, admigConfig
 } from "../controllers/store.controllers.js";
 import { 
     createCashier, getCashiers, getCashier, getPaginationCashiers, cashierStatus,
@@ -32,11 +29,16 @@ import {
 import { 
     createSale, getSales, getSale, getPaginationSales, getAllTodaySales
 } from "../controllers/sale.controllers.js";
+import { 
+    changeTypeTax, 
+    addTaxTo, 
+    getTaxInfo 
+} from "../controllers/config.controllers.js";
 
 
 const router = Router();
 
-router.get('/', authRequired, getHome)
+// router.get('/', authRequired, getHome)
 
 router.post('/business-config-admi-password', authRequired, createBusiness)
 router.get('/get-business-info', authRequired, getBusinessInfo)
@@ -76,11 +78,23 @@ router.get('/get-checkouts', authRequired, getCheckouts)
 
 router.get('/get-store', authRequired, getStore)
 router.post('/create-store', authRequired, createStore)
+router.post('/create-admin', authRequired, admigConfig)
 
 router.get('/get-cashier-clocks/:id', authRequired, getClocks)
 router.get('/get-user-connected/:data', authRequired, getConnections)
+router.get('/get-checkout-register-info/:id', authRequired, getCheckoutRegisterInfo)
 router.post('/connect-user', authRequired, connections)
+router.get('/get-cash-withdrawals', authRequired, getCashWithdrawals)
+router.get('/get-cash-withdrawal/:id', authRequired, getCashWithdrawal)
+router.post('/cash-withdrawal-in-checkout', authRequired, withdrawalCashFromCheckout)
 router.put('/disconnect-user',authRequired, disconnections)
 router.put('/disconnected-by-admin-user',authRequired, disconnectionsByAdmin)
+router.get('/get-checkouts-register/:id',authRequired, getCheckoutsRegister)
+router.get('/get-checkout-register/:id',authRequired, getCheckoutRegister)
+
+router.put('/change-type-tax',authRequired, changeTypeTax)
+router.put('/add-tax-to',authRequired, addTaxTo)
+router.get('/get-tax-info',authRequired, getTaxInfo)
+
 
 export default router

@@ -88,7 +88,9 @@ export const searchCashier = async (req, res) => {
             || id_document.indexOf(name) != -1
         })
 
-        res.json({ cashierSearched })
+        res.json({ 
+            cashierSearched 
+        })
     } catch (error) {
         res.status(500).json({
             message: 'La solicitud ha fallado por favor intentarlo nuevamente',
@@ -126,13 +128,10 @@ export const createCashier = async (req, res) => {
         newCashier.store = store;
         store.cashiers.push(newCashier)
 
-        console.log(data);
-        
         await store.save()
         await newCashier.save()
 
         return res.json({
-            cashier: newCashier,
             message: 'Usuario creado exitosamente'
         })
     } catch (error) {

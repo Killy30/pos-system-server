@@ -11,30 +11,35 @@ import { formatDate } from "../functions/format.js";
 export const createSale = async (req, res) => {
     const user = req.user;
     const data = req.body;
-
-    console.log(data);
-    
     
     try {
+        
+        if (!data) return res.status(401).json({ message: 'Debes registrarte' })
+        if (!data.cashier && !data.admin) return res.status(401).json({ message: 'Debes registrarte' })
+        if (!data.checkout) {
+            return res.status(401).json({ message: 'Debes conectarte con una caja para realizar esta venta.' })
+        }
+        console.log(data.admin);
+
         const store = await Store.findOne({ user: user._id })
         const checkout = await Checkout.findById({ _id: data.checkout })
-        const cashier = await Cashier.findById({ _id: data.cashier })
+        const cashier = !data.admin ? await Cashier.findById({ _id: data.cashier }) : undefined;
 
         if (!store) {
             return res.status(401).json({ message: 'Debes registrarte' })
         }
         if (!checkout) {
             return res.status(401).json({
-                message: 'Debes conectarte con una caja' 
+                message: 'Debes conectarte con una caja para realizar esta venta.'
             })
         }
-        if (!cashier) {
+        if (!data.admin && !cashier) {
             return res.status(401).json({
-                message: 'El usuario debe iniciar sesion para realizar la venta' 
+                message: 'El usuario debe iniciar sesion para realizar la venta'
             })
         }
 
-        const sales = await Sale.find({ store: store._id})
+        const sales = await Sale.find({ store: store._id })
 
         function getCode() {
             if (sales.some(sale => sale.code === yesId(9, '100'))) {
@@ -43,8 +48,6 @@ export const createSale = async (req, res) => {
             return yesId(9, '100')
         }
 
-        console.log(data);
-
         const newSale = new Sale()
         newSale.code = getCode()
         newSale.totalPrice = data.totalPrice
@@ -52,9 +55,27 @@ export const createSale = async (req, res) => {
         newSale.itbis = data.itbis
         newSale.pay = data.pay
         newSale.cash = data.cash
-        newSale.change = data.change
         newSale.paymentMethod = data.paymentMethod
         newSale.store = store
+
+        if (data.paymentMethod == 'efe_tar') {
+            newSale.cash_card.card = data.cardCashPaid.card;
+            newSale.cash_card.cash = data.cardCashPaid.cash;
+            newSale.card = data.cardCashPaid.card;
+
+            checkout.cash = checkout.cash + data.cardCashPaid.cash
+        }
+
+        if (data.paymentMethod == 'tarjeta') {
+            newSale.card = data.cash;
+        }
+
+        if (data.paymentMethod == 'efectivo') {
+            checkout.cash = checkout.cash + data.totalPrice
+            newSale.change = data.cash - data.totalPrice;
+            console.log(newSale.change);
+            
+        }
 
         data.products.forEach(product => {
             let prod = {
@@ -68,10 +89,14 @@ export const createSale = async (req, res) => {
         });
 
         newSale.checkout = checkout;
-        newSale.cashier = cashier;
         checkout.sales.push(newSale);
-        cashier.sales.push(newSale);
-        
+
+        if(cashier){
+            newSale.cashier = cashier;
+            cashier.sales.push(newSale);
+            await cashier.save();
+        }
+
         if (data.client) {
             const client = await Client.findById({ _id: data.client });
             newSale.client = client;
@@ -80,15 +105,14 @@ export const createSale = async (req, res) => {
         }
 
         store.sales.push(newSale)
-        
+
         await store.save();
         await checkout.save();
-        await cashier.save();
         await newSale.save();
 
-        return res.json({ 
+        return res.json({
             sale: newSale,
-            message: 'La venta se completo exitosamente' 
+            message: 'La venta se completo exitosamente'
         })
     } catch (error) {
         res.status(500).json({
@@ -124,9 +148,9 @@ export const getPaginationSales = async (req, res) => {
         const store = await Store.findOne({ user: user._id })
         const sales = await Sale.find({ store: store._id })
         const data = pagination(sales, 30)
-        
-        res.json({ 
-            currentPageList: data.listSplit[page-1],
+
+        res.json({
+            currentPageList: data.listSplit[page - 1],
             pages: data.page,
             len: data.len,
         })
@@ -164,9 +188,9 @@ export const getAllTodaySales = async (req, res) => {
         const store = await Store.findOne({ user: user._id })
         if (!store) return res.status(401).json({ message: 'Debes registrarte' })
 
-        const sales = await Sale.find({ store: store._id }).populate({path: 'checkout', select: 'checkout'})
+        const sales = await Sale.find({ store: store._id }).populate({ path: 'checkout', select: 'checkout' })
         const checkouts = await Checkout.find({ store: store._id }).populate({
-            path: 'sales', 
+            path: 'sales',
             select: 'productsSold totalPrice paymentMethod createdAt'
         })
 
@@ -177,7 +201,7 @@ export const getAllTodaySales = async (req, res) => {
         const todaySalesInfo = {}
 
         const paymentMethods = Object.groupBy(todaySales, ({ paymentMethod }) => paymentMethod)
-        
+
         const paymentMethodsQty = {
             cash: paymentMethods.efectivo?.length ?? 0,
             transfer: paymentMethods.transferencia?.length ?? 0,
@@ -187,8 +211,8 @@ export const getAllTodaySales = async (req, res) => {
 
         const paymentMethodsTotal = {
             cash: paymentMethods.efectivo?.reduce((acc, sale) => acc = acc + parseFloat(sale.totalPrice), 0) ?? 0.00,
-            transfer: paymentMethods.transferencia?.reduce((acc, sale) => acc = acc + parseFloat(sale.totalPrice), 0)  ?? 0.00,
-            card: paymentMethods.tarjeta?.reduce((acc, sale) => acc = acc + parseFloat(sale.totalPrice), 0)  ?? 0.00,
+            transfer: paymentMethods.transferencia?.reduce((acc, sale) => acc = acc + parseFloat(sale.totalPrice), 0) ?? 0.00,
+            card: paymentMethods.tarjeta?.reduce((acc, sale) => acc = acc + parseFloat(sale.totalPrice), 0) ?? 0.00,
         }
 
         const content = {};
@@ -222,7 +246,7 @@ export const getAllTodaySales = async (req, res) => {
 
         headerData.salesQty = todaySales.length;
         headerData.productsSold = productsSold.length;
-        headerData.totalSales = todaySales.reduce((acc, sale) => acc = acc + parseFloat(sale.totalPrice), 0) ?? 0.00;   
+        headerData.totalSales = todaySales.reduce((acc, sale) => acc = acc + parseFloat(sale.totalPrice), 0) ?? 0.00;
 
         content.paymentMethodsQty = paymentMethodsQty;
         content.paymentMethodsTotal = paymentMethodsTotal;

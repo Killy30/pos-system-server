@@ -12,7 +12,14 @@ const salesSchema = new Schema({
     totalPrice: {type:Number},
     subTotal: {type:Number},
     pay: {type:Number},
-    change: {type:Number},
+    change: {type:Number, default: 0},
+    cash: {type:Number},
+    card: {type:Number},
+    transfer: {type:Number},
+    cash_card: {
+        cash: {type:Number},
+        card: {type:Number}
+    },
     paymentMethod: {type: String},
     itbis: {type:Number},
     useItbis: {type:Boolean, default: false},

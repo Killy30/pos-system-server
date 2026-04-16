@@ -7,12 +7,12 @@ export const createStore = async (req, res) => {
         const user = req.user;
         const data = req.body;
 
-        const myUser = await User.findOne({ _id: user._id })
-        const systemConfig = await SystemConfig.findOne({ user: user._id })
-        
         if (!user) return res.status(401).json({ message: 'Debes registrarte' })
+
+        const myUser = await User.findOne({ _id: user._id })
+        
         if(user.store) {
-            return res.status(401).json({ 
+            return res.status(401).json({
                 message: 'Su tienda/servicio ya fue creada, por favor dirigirse a su perfil...' 
             })
         }
@@ -27,11 +27,7 @@ export const createStore = async (req, res) => {
         newStore.user = myUser;
         myUser.store = newStore;
             
-        systemConfig.admi_password = data.admi_password;
-        console.log(data);
-        
         await newStore.save();
-        await systemConfig.save()
         await myUser.save()
 
         res.json({ store: newStore })
@@ -43,10 +39,40 @@ export const createStore = async (req, res) => {
     }
 }
 
+export const admigConfig = async (req, res) => {
+    const user = req.user;
+    const data = req.body;
+
+    // console.log(data);
+    
+    try {
+        if (!user) return res.status(401).json({ message: 'Debes registrarte' })
+        if (!data.admin_password) {
+            return res.status(401).json({ 
+                message: 'Por favor enviar los datos correctamente' 
+            })
+        }
+        const systemConfig = await SystemConfig.findOne({ user: user._id })
+
+        systemConfig.admi_password = data.admin_password;
+  
+        await systemConfig.save()
+
+        res.json({ message: 'La contrasena para el admin fue creada exitosamente' })
+    } catch (error) {
+        res.status(500).json({
+            message: 'La solicitud ha fallado por favor intentar nuevamente',
+            error
+        })
+    }
+}
+
 export const getStore = async (req, res) => {
     const user = req.user;
 
+    // console.log(user);
     try {
+        
         if (!user) return res.status(401).json({ message: 'Debes registrarte' })
 
         const store = await Store.findOne({ user: user._id })

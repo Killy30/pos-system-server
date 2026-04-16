@@ -60,7 +60,7 @@ export const login = async(req, res) =>{
 
         const isMatch = await bcrypt.compare(password, user.password)
 
-        if(!isMatch) return res.status(400).json({message: "Contrasena incorrecta"})
+        if(!isMatch) return res.status(400).json({message: "Contraseña incorrecta"})
 
         const token = await createAccessToken({user})
         
@@ -80,7 +80,7 @@ export const login = async(req, res) =>{
 
 
 export const verifyToken = async(req, res) =>{
-    const { token } = req.cookies
+    const { token } = req.cookies;
 
     if(!token) return res.status(401).json({message:'No autorizado'})
 
@@ -99,6 +99,26 @@ export const verifyToken = async(req, res) =>{
             store: userFound.store
         })
     })
+}
+
+export const getMyUser = async(req, res) =>{
+    const user = req.user;
+
+    try {
+        if(!user) return res.status(401).json({message:'No autorizado'})
+        
+        const myUser = await User.findById({_id: user._id});
+
+        return res.json({
+            _id: myUser._id,
+            name: myUser.name,
+            lastName: myUser.lastName,
+            email: myUser.email,
+            store: myUser.store
+        })
+    } catch (error) {
+        res.status(500).json({message:'something failed', error})
+    }
 }
 
 export const logout = (req, res) => {

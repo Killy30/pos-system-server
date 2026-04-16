@@ -6,6 +6,10 @@ const storeSchema = new Schema({
     phoneNumber: { type: Number },
     address: { type: String },
     address2: { type: String },
+    config: { 
+        typeTax: { type: String, default: '' },
+        addTaxTo: { type: String, default: '2' }
+    },
     categorys: [{ type: Schema.Types.ObjectId, ref: 'category'}],
     user: { type: Schema.Types.ObjectId, ref: 'User' },
     products: [{ type: Schema.Types.ObjectId, ref: 'product'}],
